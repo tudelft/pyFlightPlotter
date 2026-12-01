@@ -1,9 +1,9 @@
 // Grid of synchronized uPlot time-series panels.
 //
 // All panels share one x range and one cursor:
-//   drag               zoom to the selected time window
+//   drag               zoom to the selected time window (releasing past the edge zooms to it)
 //   wheel              zoom around the mouse; shift+wheel or horizontal scroll pans
-//   right/middle drag  pan
+//   right/middle drag  pan, as does shift+drag (for trackpads)
 //   double click       reset to the full time range
 //   click              pin the time cursor (callback)
 import uPlot from "uplot";
@@ -451,14 +451,22 @@ export class PlotGrid {
         over.addEventListener("contextmenu", (e) => e.preventDefault());
         let down = null;
         over.addEventListener("pointerdown", (e) => {
-            down = { x: e.clientX, y: e.clientY, button: e.button, range: [...this.range] };
-            if (e.button === 1 || e.button === 2) {
+            const pan = e.button === 1 || e.button === 2 || (e.button === 0 && e.shiftKey);
+            down = { x: e.clientX, y: e.clientY, button: e.button, pan, range: [...this.range] };
+            if (pan) {
                 over.setPointerCapture(e.pointerId);
+                // also suppresses the compatibility mousedown, so uPlot starts no zoom box
                 e.preventDefault();
+            } else if (e.button === 0) {
+                // uPlot snaps the box to the edge on leaving the plot, also when leaving through the top or
+                // bottom, so the zoom takes the release position instead. pointerup precedes uPlot's mouseup.
+                const zoom = { P, x0: e.clientX, x1: e.clientX };
+                this._zoomDrag = zoom;
+                window.addEventListener("pointerup", (ev) => (zoom.x1 = ev.clientX), { once: true, capture: true });
             }
         });
         over.addEventListener("pointermove", (e) => {
-            if (!down || (down.button !== 1 && down.button !== 2)) {
+            if (!down?.pan) {
                 return;
             }
             const [min, max] = down.range;
@@ -479,15 +487,19 @@ export class PlotGrid {
         }
         // cursor sync mirrors the drag box into every panel and fires this hook in each of them
         // on mouseup; only the dragged panel zooms, but all of them have to clear their box
-        const hide = () => u.setSelect({ left: 0, top: 0, width: 0, height: 0 }, false);
-        if (this.hovered !== P) {
-            hide();
+        u.setSelect({ left: 0, top: 0, width: 0, height: 0 }, false);
+        const zoom = this._zoomDrag;
+        if (zoom?.P !== P) {
             return;
         }
-        const a = u.posToVal(u.select.left, "x");
-        const b = u.posToVal(u.select.left + u.select.width, "x");
-        hide();
-        this.setRange(a, b);
+        this._zoomDrag = null;
+        const r = u.over.getBoundingClientRect();
+        const pos = (x) => Math.min(Math.max(x - r.left, 0), r.width);
+        const x0 = pos(zoom.x0);
+        const x1 = pos(zoom.x1);
+        if (Math.abs(x1 - x0) >= 3) {
+            this.setRange(u.posToVal(Math.min(x0, x1), "x"), u.posToVal(Math.max(x0, x1), "x"));
+        }
     }
 
     /**

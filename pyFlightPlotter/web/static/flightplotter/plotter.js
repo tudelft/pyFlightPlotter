@@ -24,7 +24,7 @@ const HELP = [
     "<b>Hover</b> a plot to move the time cursor; values show next to each series and the 3D view follows",
     "<b>Click</b> to pin the time, <kbd>Esc</kbd> to unpin. While pinned, the clock shows Δt to the mouse",
     "<b>Drag</b> to zoom into a time window, <b>wheel</b> to zoom around the mouse, <b>double click</b> to reset",
-    "<b>Right / middle drag</b>, <kbd>Shift</kbd>+wheel or horizontal scroll to pan",
+    "<b>Right / middle drag</b>, <kbd>Shift</kbd>+drag, <kbd>Shift</kbd>+wheel or horizontal scroll to pan",
     "<kbd>Space</kbd> play / pause, <kbd>←</kbd> <kbd>→</kbd> step one sample (<kbd>Shift</kbd>: 0.1 s)",
     "<kbd>Shift</kbd>+<kbd>Space</kbd> or <kbd>Ctrl</kbd>+<kbd>Space</kbd> (or <kbd>Shift</kbd>/<kbd>Ctrl</kbd>+click ▶) replays: the pinned time stays put while a dashed line plays. <kbd>Space</kbd> stops it, leaving the dashed line where it stopped, and plays again from the pinned time, until you pin another time or press <kbd>Esc</kbd>",
     "Click a <b>series</b> to hide it, or a <b>line style</b> in the panel header to hide that style",
